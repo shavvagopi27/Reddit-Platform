@@ -1,0 +1,51 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-gray-100 dark:bg-reddit-dark text-gray-900 dark:text-reddit-dark-text font-sans;
+  }
+
+  * {
+    @apply transition-colors duration-150;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-reddit-orange hover:bg-orange-600 text-white font-semibold px-4 py-1.5 rounded-full text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply border border-reddit-blue text-reddit-blue hover:bg-reddit-blue hover:text-white font-semibold px-4 py-1.5 rounded-full text-sm transition-colors;
+  }
+
+  .btn-ghost {
+    @apply text-gray-600 dark:text-reddit-dark-muted hover:bg-gray-100 dark:hover:bg-reddit-dark-border font-semibold px-3 py-1.5 rounded-full text-sm transition-colors;
+  }
+
+  .card {
+    @apply bg-white dark:bg-reddit-dark-card border border-gray-200 dark:border-reddit-dark-border rounded-md;
+  }
+
+  .input {
+    @apply w-full px-3 py-2 border border-gray-300 dark:border-reddit-dark-border rounded-md bg-white dark:bg-reddit-dark focus:outline-none focus:border-reddit-blue dark:text-reddit-dark-text text-sm;
+  }
+
+  .vote-btn {
+    @apply p-1 rounded hover:bg-gray-100 dark:hover:bg-reddit-dark-border transition-colors;
+  }
+
+  .skeleton {
+    @apply animate-pulse bg-gray-200 dark:bg-reddit-dark-border rounded;
+  }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { @apply bg-transparent; }
+::-webkit-scrollbar-thumb { @apply bg-gray-300 dark:bg-reddit-dark-border rounded-full; }
+::-webkit-scrollbar-thumb:hover { @apply bg-gray-400 dark:bg-reddit-dark-muted; }

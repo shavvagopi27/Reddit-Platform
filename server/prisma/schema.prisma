@@ -1,0 +1,234 @@
+// This is your Prisma schema file
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  username      String    @unique
+  email         String    @unique
+  passwordHash  String
+  bio           String?
+  avatarUrl     String?
+  karma         Int       @default(0)
+  isAdmin       Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  posts                Post[]
+  comments             Comment[]
+  votes                Vote[]
+  communityMemberships CommunityMembership[]
+  moderating           CommunityModerator[]
+  notificationsReceived Notification[] @relation("NotificationReceiver")
+  notificationsSent    Notification[] @relation("NotificationSender")
+  savedPosts           SavedPost[]
+  following            Follow[]       @relation("Following")
+  followers            Follow[]       @relation("Followers")
+  bannedFrom           CommunityBan[]
+
+  @@index([username])
+  @@index([email])
+}
+
+model Community {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  bannerUrl   String?
+  iconUrl     String?
+  isPrivate   Boolean  @default(false)
+  memberCount Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  posts       Post[]
+  memberships CommunityMembership[]
+  moderators  CommunityModerator[]
+  bans        CommunityBan[]
+
+  @@index([name])
+}
+
+model CommunityMembership {
+  id          String    @id @default(cuid())
+  userId      String
+  communityId String
+  createdAt   DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, communityId])
+  @@index([userId])
+  @@index([communityId])
+}
+
+model CommunityModerator {
+  id          String   @id @default(cuid())
+  userId      String
+  communityId String
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, communityId])
+}
+
+model CommunityBan {
+  id          String   @id @default(cuid())
+  userId      String
+  communityId String
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, communityId])
+}
+
+model Post {
+  id          String     @id @default(cuid())
+  title       String
+  content     String?
+  imageUrl    String?
+  type        PostType   @default(TEXT)
+  upvotes     Int        @default(0)
+  downvotes   Int        @default(0)
+  score       Int        @default(0)
+  commentCount Int       @default(0)
+  isDeleted   Boolean    @default(false)
+  isLocked    Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  authorId    String
+  communityId String
+
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  comments  Comment[]
+  votes     Vote[]
+  savedBy   SavedPost[]
+  notifications Notification[]
+
+  @@index([authorId])
+  @@index([communityId])
+  @@index([score])
+  @@index([createdAt])
+}
+
+enum PostType {
+  TEXT
+  IMAGE
+  LINK
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  upvotes   Int      @default(0)
+  downvotes Int      @default(0)
+  score     Int      @default(0)
+  isDeleted Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  authorId String
+  postId   String
+  parentId String?
+
+  author   User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  post     Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  parent   Comment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies  Comment[] @relation("CommentReplies")
+  votes    Vote[]
+  notifications Notification[]
+
+  @@index([postId])
+  @@index([authorId])
+  @@index([parentId])
+}
+
+model Vote {
+  id        String   @id @default(cuid())
+  value     Int      // 1 or -1
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId    String
+  postId    String?
+  commentId String?
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post    Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@unique([userId, commentId])
+  @@index([userId])
+  @@index([postId])
+  @@index([commentId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  type      NotificationType
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  receiverId String
+  senderId   String
+  postId     String?
+  commentId  String?
+
+  receiver User     @relation("NotificationReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  sender   User     @relation("NotificationSender", fields: [senderId], references: [id], onDelete: Cascade)
+  post     Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment  Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@index([receiverId])
+  @@index([isRead])
+}
+
+enum NotificationType {
+  POST_UPVOTE
+  COMMENT_UPVOTE
+  COMMENT_REPLY
+  MENTION
+}
+
+model SavedPost {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId String
+  postId String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([userId])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("Following", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("Followers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+}
